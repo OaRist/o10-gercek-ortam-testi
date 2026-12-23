@@ -1,0 +1,9 @@
+1/5 Lab servisleri
+2/5 Gece zincirinin dosyaları
+   Eksik dosyalar var; Oturum 9 paketi indiriliyor
+3/5 Yedi gecenin tabloları (tablolar eksikse bir dakika kadar sürer)
+4/5 dbt'nin iki ortamı: üretim (lab) ve geliştirme (dev)
+5/5 Airflow'un veritabanı (ilk kurulum yarım dakika kadar sürer)
+HAZIR: yedi gecenin tabloları tam (trafik 4.632, toplu ulaşım 93.087 kayıt), dbt'nin iki ortamı ve Airflow kuruldu
+Sıradaki adım ikinci terminalde: bash oturumlar/10/airflow.sh
+[02_hazirlik: çıkış 0, 84 sn]

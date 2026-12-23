@@ -1,0 +1,37 @@
+Oturum 10 paketi indiriliyor: https://github.com/OaRist/o10-gercek-ortam-testi/raw/paketler/oturum-10.zip
+  eklendi: .github/workflows/yayin.yml
+  eklendi: RUNBOOK.md
+  eklendi: dags/platform.py
+  eklendi: dags/u10_2_uyari.py
+  eklendi: dags/uyari.py
+  eklendi: gece/dbt/models/gold/gold.yml
+  eklendi: gece/dbt/models/gold/yolculuk_gunluk.sql
+  eklendi: gece/dbt/tests/yolculuk_toplami.sql
+  eklendi: lab/odev/kontrol_10.py
+  eklendi: oturumlar/10/OKU-BENI.md
+  eklendi: oturumlar/10/airflow.sh
+  eklendi: oturumlar/10/hazirlik.sh
+  eklendi: oturumlar/10/hazirlik.sql
+  eklendi: oturumlar/10/ornek_panel.html
+  eklendi: oturumlar/10/sifirla.sql
+  eklendi: oturumlar/10/uyari_kur.py
+  eklendi: oturumlar/10/uyari_kur.sh
+  eklendi: oturumlar/10/vitrin.py
+  eklendi: oturumlar/10/vitrin.sh
+  eklendi: panel/denetim/profiles.yml
+  eklendi: panel/denetim/toplu_gece.csv
+  eklendi: panel/denetim/trafik_gece.csv
+  eklendi: panel/denetle.py
+  eklendi: panel/denetle.sh
+  eklendi: panel/gereksinimler.txt
+  eklendi: panel/istek.md
+  eklendi: panel/onizle.sh
+  eklendi: panel/site/chart.umd.js
+  eklendi: panel/site/index.html
+  eklendi: panel/veri.py
+  eklendi: panel/veri.sh
+  eklendi: panel/veri.sql
+  eklendi: panel/yayinla.sh
+Oturum 10 dosyaları hazır.
+Görevleri oturumlar/10/OKU-BENI.md dosyası anlatır.
+[01_oturum: çıkış 0, 2 sn]

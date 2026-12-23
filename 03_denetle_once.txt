@@ -1,0 +1,17 @@
+Denetim · geliştirme ortamı (lake.dev_gold, gerçek veri)
+
+1/4 Gizli bilgi      TAMAM  depoya giden 152 dosyada anahtar ya da parola yok
+2/4 Python dosyaları TAMAM  dags ve panel klasörlerindeki 10 dosya hatasız
+3/4 dbt modelleri    HATA   yolculuk_gunluk kuruldu ama yolculuk sayısı silver'ı tutmuyor
+                            5 Şubat: gold tablosunda 7.265.320 yolculuk, silver tablosunda 7.431.227 yolculuk
+                            6 Şubat: gold tablosunda 7.586.630 yolculuk, silver tablosunda 7.765.926 yolculuk
+                            7 Şubat: gold tablosunda 7.618.052 yolculuk, silver tablosunda 7.795.804 yolculuk
+                            8 Şubat: gold tablosunda 7.616.026 yolculuk, silver tablosunda 7.800.978 yolculuk
+                            9 Şubat: gold tablosunda 7.810.848 yolculuk, silver tablosunda 8.017.488 yolculuk
+                            10 Şubat: gold tablosunda 6.436.156 yolculuk, silver tablosunda 6.699.243 yolculuk
+                            11 Şubat: gold tablosunda 4.682.835 yolculuk, silver tablosunda 4.921.890 yolculuk
+                            Model: gece/dbt/models/gold/yolculuk_gunluk.sql
+4/4 Panel            TAMAM  panel verisi henüz yok; yer tutucu sayfa yayımlanır
+
+Denetim geçmedi: panel yayına çıkmaz. HATA satırının altı ne arayacağınızı söyler.
+[03_denetle_once: çıkış 1, 19 sn]

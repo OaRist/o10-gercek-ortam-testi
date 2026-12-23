@@ -1,20 +1,1732 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="tr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>İstanbul Mobilite Paneli</title>
-  <style>
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f4f3ef; color: #161c4e;
-           font-family: system-ui, sans-serif; text-align: center; }
-    h1 { font-size: clamp(1.8rem, 6vw, 3.2rem); margin: 0 1rem .6rem; }
-    p { font-size: 1.15rem; margin: 0 1.5rem; color: #2a3142; }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#f1f5f9">
+    <title>İstanbul Ulaşım ve Köprü Trafiği</title>
+
+    <script src="chart.umd.js"></script>
+
+    <style>
+        :root {
+            --background: #f1f5f9;
+            --surface: #ffffff;
+            --text: #172b3a;
+            --muted: #526475;
+            --border: #dce4ec;
+            --blue: #245b85;
+            --teal: #278f88;
+            --amber: #d6a044;
+            --radius: 14px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--background);
+            color: var(--text);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont,
+                         "Segoe UI", Arial, sans-serif;
+            font-size: 15px;
+            line-height: 1.6;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        .container {
+            width: min(1440px, 100%);
+            margin: 0 auto;
+            padding: 32px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 24px;
+            margin-bottom: 28px;
+        }
+
+        .eyebrow {
+            margin: 0 0 6px;
+            color: var(--blue);
+            font-size: 11px;
+            font-weight: 750;
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+        }
+
+        h1, h2, h3, p {
+            margin-top: 0;
+        }
+
+        h1 {
+            margin-bottom: 6px;
+            font-size: clamp(23px, 3vw, 34px);
+            line-height: 1.25;
+            letter-spacing: -0.8px;
+        }
+
+        h2 {
+            margin-bottom: 6px;
+            font-size: 19px;
+            line-height: 1.4;
+            letter-spacing: -0.3px;
+        }
+
+        .muted {
+            color: var(--muted);
+        }
+
+        .period {
+            margin: 0;
+            color: var(--muted);
+            font-size: 14px;
+        }
+
+        .update {
+            flex-shrink: 0;
+            padding: 10px 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            font-size: 12px;
+        }
+
+        .update strong {
+            display: block;
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        .card {
+            min-width: 0;
+            padding: 24px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: 0 2px 6px rgba(23, 43, 58, 0.025);
+        }
+
+        .recommendation {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 28px;
+            padding: 32px;
+            margin-bottom: 24px;
+            border-left: 5px solid var(--teal);
+        }
+
+        .recommendation-time {
+            margin: 8px 0 12px;
+            color: var(--blue);
+            font-size: clamp(36px, 6vw, 76px);
+            font-weight: 780;
+            line-height: 1.15;
+            letter-spacing: -2px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .recommendation-description {
+            max-width: 650px;
+            margin-bottom: 0;
+            font-size: 15px;
+        }
+
+        .decision-label {
+            display: inline-block;
+            margin-bottom: 12px;
+            color: var(--teal);
+            font-size: 12px;
+            font-weight: 750;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+
+        .decision-details {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .decision-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .decision-item:last-child {
+            padding-bottom: 0;
+            border-bottom: 0;
+        }
+
+        .decision-item span {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .decision-item strong {
+            text-align: right;
+            font-size: 18px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .decision-note {
+            grid-column: 1 / -1;
+            margin: 0;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .section-description {
+            margin-bottom: 22px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .bridge-section {
+            margin-bottom: 24px;
+        }
+
+        .heatmap {
+            display: grid;
+            grid-template-columns: minmax(155px, 1fr) minmax(0, 5fr);
+            align-items: center;
+            gap: 9px 14px;
+        }
+
+        .hour-grid {
+            display: grid;
+            grid-template-columns: repeat(24, minmax(0, 1fr));
+            gap: 3px;
+            min-width: 0;
+        }
+
+        .hour-label {
+            text-align: center;
+            color: var(--muted);
+            font-size: 10px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .bridge-name {
+            font-size: 12px;
+            font-weight: 650;
+            line-height: 1.5;
+        }
+
+        .bridge-minimum {
+            display: block;
+            margin-top: 3px;
+            color: var(--muted);
+            font-size: 11px;
+            font-weight: 400;
+        }
+
+        .heat-cell {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            min-width: 0;
+            min-height: 36px;
+            padding: 0;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 10px;
+            font-variant-numeric: tabular-nums;
+            cursor: pointer;
+            transition: box-shadow 120ms ease;
+        }
+
+        .heat-cell:hover,
+        .heat-cell:focus-visible {
+            z-index: 1;
+            outline: 2px solid var(--text);
+            outline-offset: 2px;
+        }
+
+        .heat-cell.recommended {
+            border: 2px solid var(--teal);
+            box-shadow: 0 0 0 1px var(--surface) inset;
+            font-weight: 750;
+        }
+
+        .heat-cell.selected {
+            outline: 2px solid var(--text);
+            outline-offset: 2px;
+        }
+
+        .heatmap-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-top: 22px;
+        }
+
+        .legend {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 11px;
+        }
+
+        .legend-gradient {
+            width: 130px;
+            height: 10px;
+            border: 1px solid var(--border);
+            border-radius: 3px;
+            background: linear-gradient(
+                to right,
+                rgb(235, 242, 248),
+                rgb(36, 91, 133)
+            );
+        }
+
+        .legend-recommended {
+            width: 15px;
+            height: 15px;
+            border: 2px solid var(--teal);
+            border-radius: 3px;
+        }
+
+        .heatmap-detail {
+            min-height: 46px;
+            margin-top: 16px;
+            padding: 12px 14px;
+            background: var(--background);
+            border-radius: 8px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .heatmap-detail strong {
+            color: var(--text);
+        }
+
+        .overview-heading {
+            margin: 30px 0 14px;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .kpi {
+            padding: 20px;
+        }
+
+        .kpi-label {
+            margin-bottom: 10px;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 550;
+        }
+
+        .kpi-value {
+            margin-bottom: 5px;
+            font-size: clamp(23px, 2.5vw, 34px);
+            font-weight: 750;
+            line-height: 1.2;
+            letter-spacing: -0.8px;
+            overflow-wrap: anywhere;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .kpi-detail {
+            margin: 0;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            min-width: 0;
+            height: 300px;
+        }
+
+        .chart-container.routes {
+            height: 380px;
+        }
+
+        .chart-container canvas {
+            max-width: 100%;
+        }
+
+        .status-message {
+            padding: 40px 20px;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        .error-message {
+            padding: 28px;
+            text-align: center;
+            color: var(--text);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            font-size: 18px;
+            font-weight: 650;
+        }
+
+        .chart-error {
+            padding: 16px;
+            margin-bottom: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--muted);
+        }
+
+        footer {
+            margin-top: 32px;
+            padding: 20px 0 4px;
+            border-top: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        footer p {
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 1100px) {
+            .heatmap {
+                grid-template-columns: minmax(130px, 1fr) minmax(0, 5fr);
+                gap: 8px;
+            }
+
+            .heat-cell {
+                font-size: 8px;
+                min-height: 32px;
+            }
+
+            .hour-grid {
+                gap: 2px;
+            }
+
+            .hour-label {
+                font-size: 9px;
+            }
+        }
+
+        @media (max-width: 800px) {
+            .container {
+                padding: 20px;
+            }
+
+            .page-header {
+                flex-direction: column;
+                gap: 14px;
+            }
+
+            .recommendation {
+                grid-template-columns: 1fr;
+                gap: 22px;
+                padding: 24px;
+            }
+
+            .kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .heatmap {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .heatmap-corner {
+                display: none;
+            }
+
+            .bridge-name {
+                margin-top: 12px;
+                font-size: 13px;
+            }
+
+            .heat-cell {
+                min-height: 34px;
+                font-size: 0;
+            }
+
+            .hour-label {
+                font-size: 8px;
+            }
+
+            .heatmap-footer {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+
+        @media (max-width: 540px) {
+            .container {
+                padding: 16px 12px;
+            }
+
+            .card {
+                padding: 18px 14px;
+            }
+
+            .recommendation {
+                padding: 22px 16px;
+            }
+
+            .recommendation-time {
+                font-size: clamp(32px, 9.5vw, 52px);
+                letter-spacing: -1.5px;
+            }
+
+            .kpi-grid {
+                grid-template-columns: 1fr;
+                gap: 10px;
+            }
+
+            .kpi-value {
+                font-size: 30px;
+            }
+
+            .decision-item strong {
+                font-size: 16px;
+            }
+
+            .hour-grid {
+                gap: 2px;
+            }
+
+            .heat-cell {
+                min-height: 32px;
+                border-radius: 2px;
+            }
+
+            .hour-label {
+                font-size: 7px;
+            }
+
+            .chart-container {
+                height: 270px;
+            }
+
+            .chart-container.routes {
+                height: 360px;
+            }
+
+            .charts-grid {
+                gap: 16px;
+            }
+
+            .update {
+                width: 100%;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition: none !important;
+            }
+        }
+    </style>
 </head>
-<body class="yer-tutucu">
-  <main>
-    <h1>İstanbul Mobilite Paneli</h1>
-    <p>Yayın hattı çalışıyor. Panel bu sayfada kurulacak.</p>
-  </main>
+
+<body>
+    <main class="container">
+
+        <header class="page-header">
+            <div>
+                <p class="eyebrow">İstanbul Mobilite Veri Platformu</p>
+                <h1>Ulaşım ve Köprü Trafiği</h1>
+                <p class="period" id="period">Veri dönemi yükleniyor…</p>
+            </div>
+
+            <div class="update">
+                <span class="muted">Son veri güncellemesi</span>
+                <strong id="last-update">—</strong>
+            </div>
+        </header>
+
+        <div id="loading" class="status-message" role="status">
+            Veriler yükleniyor…
+        </div>
+
+        <div id="error" class="error-message" role="alert" hidden>
+            Veri okunamadı
+        </div>
+
+        <div id="dashboard" hidden>
+
+            <section class="card recommendation"
+                     aria-labelledby="recommendation-title">
+
+                <div>
+                    <span class="decision-label">
+                        Gece vardiyası · Bakım planlaması
+                    </span>
+
+                    <h2 id="recommendation-title">
+                        Bu gece köprülerde hangi saatte çalışmalıyız?
+                    </h2>
+
+                    <div class="recommendation-time"
+                         id="recommended-time">—</div>
+
+                    <p class="recommendation-description"
+                       id="recommendation-description"></p>
+                </div>
+
+                <div class="decision-details">
+                    <div class="decision-item">
+                        <span>Önerilen şerit kapatma başlangıcı</span>
+                        <strong id="closure-start">—</strong>
+                    </div>
+
+                    <div class="decision-item">
+                        <span>Köprülerde toplam ortalama araç</span>
+                        <strong id="recommended-traffic">—</strong>
+                    </div>
+
+                    <div class="decision-item">
+                        <span>Günlük en yoğun saate göre azalma</span>
+                        <strong id="traffic-reduction">—</strong>
+                    </div>
+
+                    <div class="decision-item">
+                        <span>Alternatif çalışma aralığı</span>
+                        <strong id="alternative-time">—</strong>
+                    </div>
+                </div>
+
+                <p class="decision-note" id="decision-note"></p>
+            </section>
+
+            <section class="card bridge-section"
+                     aria-labelledby="bridge-title">
+
+                <h2 id="bridge-title">Köprülerde saatlik trafik</h2>
+
+                <p class="section-description">
+                    Her kutu ilgili saatteki ortalama araç sayısını gösterir.
+                    Koyu renk daha yoğun trafiği, yeşil çerçeve önerilen
+                    çalışma saatini belirtir.
+                </p>
+
+                <div class="heatmap" id="heatmap"></div>
+
+                <div class="heatmap-footer">
+                    <div class="legend">
+                        <span>Az araç</span>
+                        <span id="legend-min"></span>
+                        <div class="legend-gradient"></div>
+                        <span id="legend-max"></span>
+                        <span>Çok araç</span>
+                    </div>
+
+                    <div class="legend">
+                        <span class="legend-recommended"></span>
+                        Önerilen çalışma saati
+                    </div>
+                </div>
+
+                <div class="heatmap-detail"
+                     id="heatmap-detail"
+                     aria-live="polite">
+                    Araç sayısını görmek için bir saat kutusuna dokunun
+                    veya tıklayın.
+                </div>
+            </section>
+
+            <h2 class="overview-heading">Haftalık ulaşım özeti</h2>
+
+            <section class="kpi-grid" aria-label="Temel göstergeler">
+
+                <article class="card kpi">
+                    <p class="kpi-label">Haftanın yolculuğu</p>
+                    <div class="kpi-value" id="total-trips">—</div>
+                    <p class="kpi-detail" id="total-trips-detail">—</p>
+                </article>
+
+                <article class="card kpi">
+                    <p class="kpi-label">Günlük ortalama</p>
+                    <div class="kpi-value" id="average-trips">—</div>
+                    <p class="kpi-detail" id="average-trips-detail">—</p>
+                </article>
+
+                <article class="card kpi">
+                    <p class="kpi-label">En yoğun gün</p>
+                    <div class="kpi-value" id="busiest-day">—</div>
+                    <p class="kpi-detail" id="busiest-day-detail">—</p>
+                </article>
+
+                <article class="card kpi">
+                    <p class="kpi-label">En yoğun saat</p>
+                    <div class="kpi-value" id="busiest-hour">—</div>
+                    <p class="kpi-detail" id="busiest-hour-detail">—</p>
+                </article>
+
+            </section>
+
+            <div id="chart-error" class="chart-error" hidden>
+                Grafikler yüklenemedi. Köprü trafiği ve özet göstergeler
+                kullanılabilir.
+            </div>
+
+            <section class="charts-grid" id="charts">
+
+                <article class="card">
+                    <h2>Günlük yolculuk dağılımı</h2>
+
+                    <p class="section-description">
+                        Ulaşım türlerine göre günlük toplam yolculuk sayıları.
+                    </p>
+
+                    <div class="chart-container">
+                        <canvas id="daily-chart"
+                                role="img"
+                                aria-label="Raylı sistem, karayolu ve deniz ulaşımının günlük yığılmış sütun grafiği">
+                        </canvas>
+                    </div>
+                </article>
+
+                <article class="card">
+                    <h2>Saatlik yolculuk dağılımı</h2>
+
+                    <p class="section-description">
+                        Hafta boyunca günün saatlerine göre toplam toplu
+                        ulaşım yolculukları.
+                    </p>
+
+                    <div class="chart-container">
+                        <canvas id="hourly-chart"
+                                role="img"
+                                aria-label="Günün saatlerine göre toplu ulaşım yolculuklarının çizgi grafiği">
+                        </canvas>
+                    </div>
+                </article>
+
+                <article class="card full-width">
+                    <h2>En çok kullanılan 10 hat</h2>
+
+                    <p class="section-description">
+                        Haftalık yolculuk sayısına göre en yoğun toplu
+                        ulaşım hatları.
+                    </p>
+
+                    <div class="chart-container routes">
+                        <canvas id="routes-chart"
+                                role="img"
+                                aria-label="En çok kullanılan on toplu ulaşım hattının yatay çubuk grafiği">
+                        </canvas>
+                    </div>
+                </article>
+
+            </section>
+        </div>
+
+        <footer>
+            <p>
+                Kaynak: İstanbul Büyükşehir Belediyesi Açık Veri Portalı,
+                İBB Açık Veri Lisansı
+            </p>
+            <p>
+                İstanbul Mobilite Veri Platformu · Ulaşım ve köprü trafiği
+                izleme paneli
+            </p>
+        </footer>
+
+    </main>
+
+    <script>
+        "use strict";
+
+        const COLORS = {
+            blue: "#245b85",
+            teal: "#278f88",
+            amber: "#d6a044",
+            text: "#172b3a",
+            muted: "#526475",
+            grid: "#e5ebf0"
+        };
+
+        const numberFormat = new Intl.NumberFormat("tr-TR", {
+            maximumFractionDigits: 0
+        });
+
+        const decimalFormat = new Intl.NumberFormat("tr-TR", {
+            maximumFractionDigits: 1
+        });
+
+        const preciseFormat = new Intl.NumberFormat("tr-TR", {
+            maximumFractionDigits: 2
+        });
+
+        const dateFormat = new Intl.DateTimeFormat("tr-TR", {
+            day: "numeric",
+            month: "long",
+            year: "numeric"
+        });
+
+        const shortDateFormat = new Intl.DateTimeFormat("tr-TR", {
+            day: "numeric",
+            month: "short"
+        });
+
+        const activeCharts = [];
+
+        const $ = id => document.getElementById(id);
+
+        function setText(id, value) {
+            $(id).textContent = value;
+        }
+
+        function formatNumber(value) {
+            return numberFormat.format(value);
+        }
+
+        function formatAverage(value) {
+            return preciseFormat.format(value);
+        }
+
+        function formatCompact(value) {
+            if (Math.abs(value) >= 1000000) {
+                return decimalFormat.format(value / 1000000) + " milyon";
+            }
+
+            if (Math.abs(value) >= 1000) {
+                return decimalFormat.format(value / 1000) + " bin";
+            }
+
+            return decimalFormat.format(value);
+        }
+
+        function parseDate(value) {
+            const parts = value.split("-").map(Number);
+
+            return new Date(
+                parts[0],
+                parts[1] - 1,
+                parts[2]
+            );
+        }
+
+        function formatDate(value) {
+            return dateFormat.format(parseDate(value));
+        }
+
+        function formatUpdate(value) {
+            const [date, time] = value.split(/[ T]/);
+
+            return formatDate(date) + " · " + (time || "");
+        }
+
+        function formatHour(hour) {
+            return String((hour + 24) % 24).padStart(2, "0") + ":00";
+        }
+
+        function formatHourRange(hour) {
+            return formatHour(hour) + " – " + formatHour(hour + 1);
+        }
+
+        function sum(values) {
+            return values.reduce((total, value) => total + value, 0);
+        }
+
+        function dailyTotal(day) {
+            return day.rayli + day.karayolu + day.deniz;
+        }
+
+        function isValidNumber(value) {
+            return typeof value === "number" &&
+                   Number.isFinite(value) &&
+                   value >= 0;
+        }
+
+        function isValidDate(value) {
+            if (typeof value !== "string" ||
+                !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+                return false;
+            }
+
+            const date = parseDate(value);
+            const [year, month, day] = value.split("-").map(Number);
+
+            return date.getFullYear() === year &&
+                   date.getMonth() === month - 1 &&
+                   date.getDate() === day;
+        }
+
+        function validateData(data) {
+            if (!data || !data.ozet) {
+                throw new Error("Özet verisi eksik.");
+            }
+
+            const summary = data.ozet;
+
+            if (
+                !isValidNumber(summary.toplam_yolculuk) ||
+                !isValidNumber(summary.hat_sayisi) ||
+                !isValidNumber(summary.kopru_sayisi) ||
+                !isValidDate(summary.ilk_gun) ||
+                !isValidDate(summary.son_gun) ||
+                summary.ilk_gun > summary.son_gun ||
+                typeof data.guncelleme !== "string" ||
+                !isValidDate(data.guncelleme.split(/[ T]/)[0])
+            ) {
+                throw new Error("Özet verisi geçersiz.");
+            }
+
+            if (
+                !Array.isArray(data.gunluk) ||
+                data.gunluk.length === 0 ||
+                !data.gunluk.every(day =>
+                    day &&
+                    isValidDate(day.gun) &&
+                    typeof day.gun_adi === "string" &&
+                    isValidNumber(day.rayli) &&
+                    isValidNumber(day.karayolu) &&
+                    isValidNumber(day.deniz)
+                )
+            ) {
+                throw new Error("Günlük veriler geçersiz.");
+            }
+
+            if (
+                !Array.isArray(data.saatlik) ||
+                data.saatlik.length !== 24 ||
+                !data.saatlik.every(item =>
+                    item &&
+                    Number.isInteger(item.saat) &&
+                    item.saat >= 0 &&
+                    item.saat < 24 &&
+                    isValidNumber(item.yolculuk)
+                ) ||
+                new Set(data.saatlik.map(item => item.saat)).size !== 24
+            ) {
+                throw new Error("Saatlik veriler geçersiz.");
+            }
+
+            if (
+                !Array.isArray(data.kopruler) ||
+                data.kopruler.length === 0 ||
+                !data.kopruler.every(bridge =>
+                    bridge &&
+                    typeof bridge.kopru === "string" &&
+                    Array.isArray(bridge.saatlik_arac) &&
+                    bridge.saatlik_arac.length === 24 &&
+                    bridge.saatlik_arac.every(isValidNumber)
+                )
+            ) {
+                throw new Error("Köprü verileri geçersiz.");
+            }
+
+            if (
+                !Array.isArray(data.hatlar) ||
+                data.hatlar.length === 0 ||
+                !data.hatlar.every(route =>
+                    route &&
+                    typeof route.hat === "string" &&
+                    typeof route.tur === "string" &&
+                    isValidNumber(route.yolculuk)
+                )
+            ) {
+                throw new Error("Hat verileri geçersiz.");
+            }
+        }
+
+        function calculateBridgeRecommendation(bridges) {
+            const hourlyTotals = Array.from(
+                { length: 24 },
+                (_, hour) => ({
+                    hour,
+                    vehicles: sum(
+                        bridges.map(bridge => bridge.saatlik_arac[hour])
+                    )
+                })
+            );
+
+            // Gece vardiyası için 22.00–06.00 aralığı esas alınır.
+            // Her saat, bir saatlik çalışma aralığını temsil eder.
+            const nightHours = hourlyTotals
+                .filter(item => item.hour >= 22 || item.hour < 6)
+                .sort((a, b) =>
+                    a.vehicles - b.vehicles ||
+                    ((a.hour + 2) % 24) - ((b.hour + 2) % 24)
+                );
+
+            const recommended = nightHours[0];
+            const alternative = nightHours[1];
+
+            const peak = hourlyTotals.reduce((highest, item) =>
+                item.vehicles > highest.vehicles ? item : highest
+            );
+
+            const reduction = peak.vehicles > 0
+                ? (1 - recommended.vehicles / peak.vehicles) * 100
+                : null;
+
+            const quietBridgeCount = bridges.filter(bridge =>
+                bridge.saatlik_arac[recommended.hour] ===
+                Math.min(...bridge.saatlik_arac)
+            ).length;
+
+            return {
+                recommended,
+                alternative,
+                peak,
+                reduction,
+                quietBridgeCount
+            };
+        }
+
+        function renderHeader(data) {
+            setText(
+                "period",
+                formatDate(data.ozet.ilk_gun) +
+                " – " +
+                formatDate(data.ozet.son_gun)
+            );
+
+            setText(
+                "last-update",
+                formatUpdate(data.guncelleme)
+            );
+        }
+
+        function renderRecommendation(data, analysis) {
+            const {
+                recommended,
+                alternative,
+                peak,
+                reduction,
+                quietBridgeCount
+            } = analysis;
+
+            const bridgeCount = data.kopruler.length;
+
+            setText(
+                "recommended-time",
+                formatHourRange(recommended.hour)
+            );
+
+            setText(
+                "closure-start",
+                formatHour(recommended.hour)
+            );
+
+            setText(
+                "recommended-traffic",
+                formatAverage(recommended.vehicles) + " araç"
+            );
+
+            setText(
+                "traffic-reduction",
+                reduction === null
+                    ? "Hesaplanamadı"
+                    : "%" + decimalFormat.format(reduction)
+            );
+
+            setText(
+                "alternative-time",
+                formatHourRange(alternative.hour)
+            );
+
+            let description =
+                formatNumber(bridgeCount) +
+                " köprünün toplam ortalama araç sayısı, " +
+                formatHourRange(recommended.hour) +
+                " aralığında gece vardiyasının en düşük seviyesinde.";
+
+            if (quietBridgeCount === bridgeCount) {
+                description +=
+                    " Bu saat, incelenen tüm köprüler için aynı zamanda " +
+                    "günün en sakin saatlerinden biri.";
+            } else if (quietBridgeCount > 0) {
+                description +=
+                    " " +
+                    formatNumber(quietBridgeCount) +
+                    " köprüde günün en düşük trafik değeri de bu saatte.";
+            }
+
+            setText("recommendation-description", description);
+
+            setText(
+                "decision-note",
+                "Hesaplama yöntemi: 22.00–06.00 gece vardiyası içinde " +
+                "köprülerin saatlik ortalama araç sayıları toplanarak " +
+                "en düşük değer seçilmiştir. Günün en yoğun aralığı " +
+                formatHourRange(peak.hour) +
+                " (" + formatAverage(peak.vehicles) + " araç). " +
+                "Öneri bir saatlik çalışma aralığı içindir ve " +
+                formatDate(data.ozet.ilk_gun) + " – " +
+                formatDate(data.ozet.son_gun) +
+                " döneminin tarihsel ortalamalarına dayanır. " +
+                "Canlı trafik tahmini veya şerit kapatma onayı değildir. " +
+                "Çalışma süresi, ilgili köprünün koşulları ve güncel " +
+                "trafik durumu kapatma öncesinde doğrulanmalıdır."
+            );
+        }
+
+        function getHeatColor(value, min, max) {
+            const ratio = max === min
+                ? 0
+                : Math.max(0, Math.min(1, (value - min) / (max - min)));
+
+            const start = [235, 242, 248];
+            const end = [36, 91, 133];
+
+            const rgb = start.map((channel, index) =>
+                Math.round(channel + (end[index] - channel) * ratio)
+            );
+
+            return {
+                background: `rgb(${rgb.join(",")})`,
+                foreground: ratio > 0.64 ? "#ffffff" : COLORS.text
+            };
+        }
+
+        function renderHeatmap(bridges, recommendedHour) {
+            const heatmap = $("heatmap");
+
+            heatmap.replaceChildren();
+
+            const allValues = bridges.flatMap(
+                bridge => bridge.saatlik_arac
+            );
+
+            const min = Math.min(...allValues);
+            const max = Math.max(...allValues);
+
+            setText("legend-min", formatAverage(min));
+            setText("legend-max", formatAverage(max));
+
+            const corner = document.createElement("div");
+
+            corner.className = "heatmap-corner bridge-name";
+            corner.textContent = "Köprü";
+
+            heatmap.appendChild(corner);
+
+            const hours = document.createElement("div");
+
+            hours.className = "hour-grid";
+            hours.setAttribute("aria-hidden", "true");
+
+            for (let hour = 0; hour < 24; hour++) {
+                const label = document.createElement("span");
+
+                label.className = "hour-label";
+                label.textContent = String(hour).padStart(2, "0");
+
+                hours.appendChild(label);
+            }
+
+            heatmap.appendChild(hours);
+
+            let selectedCell = null;
+
+            bridges.forEach(bridge => {
+                const minimum = Math.min(...bridge.saatlik_arac);
+
+                const quietHours = bridge.saatlik_arac
+                    .map((value, hour) => ({ value, hour }))
+                    .filter(item => item.value === minimum)
+                    .map(item => formatHour(item.hour));
+
+                const name = document.createElement("div");
+
+                name.className = "bridge-name";
+                name.textContent = bridge.kopru;
+
+                const minimumLabel = document.createElement("span");
+
+                minimumLabel.className = "bridge-minimum";
+                minimumLabel.textContent =
+                    "En sakin: " +
+                    quietHours.join(", ") +
+                    " · " +
+                    formatAverage(minimum) +
+                    " araç";
+
+                name.appendChild(minimumLabel);
+                heatmap.appendChild(name);
+
+                const row = document.createElement("div");
+
+                row.className = "hour-grid";
+                row.setAttribute("role", "group");
+                row.setAttribute("aria-label", bridge.kopru);
+
+                bridge.saatlik_arac.forEach((value, hour) => {
+                    const cell = document.createElement("button");
+                    const color = getHeatColor(value, min, max);
+
+                    const label =
+                        bridge.kopru +
+                        " | " +
+                        formatHourRange(hour) +
+                        " | Ortalama " +
+                        formatAverage(value) +
+                        " araç";
+
+                    cell.type = "button";
+                    cell.className = "heat-cell";
+                    cell.style.backgroundColor = color.background;
+                    cell.style.color = color.foreground;
+                    cell.textContent = formatAverage(value);
+                    cell.title = label;
+                    cell.setAttribute("aria-label", label);
+                    cell.setAttribute("aria-pressed", "false");
+
+                    if (hour === recommendedHour) {
+                        cell.classList.add("recommended");
+                    }
+
+                    function showDetail() {
+                        const detail = $("heatmap-detail");
+                        const title = document.createElement("strong");
+
+                        title.textContent = bridge.kopru;
+
+                        detail.replaceChildren(
+                            title,
+                            document.createTextNode(
+                                " · " +
+                                formatHourRange(hour) +
+                                " · Ortalama " +
+                                formatAverage(value) +
+                                " araç" +
+                                (value === minimum
+                                    ? " · Köprünün en sakin saatlerinden biri"
+                                    : "") +
+                                (hour === recommendedHour
+                                    ? " · Önerilen çalışma aralığı"
+                                    : "")
+                            )
+                        );
+                    }
+
+                    cell.addEventListener("mouseenter", showDetail);
+                    cell.addEventListener("focus", showDetail);
+
+                    cell.addEventListener("click", () => {
+                        if (selectedCell) {
+                            selectedCell.classList.remove("selected");
+                            selectedCell.setAttribute(
+                                "aria-pressed",
+                                "false"
+                            );
+                        }
+
+                        cell.classList.add("selected");
+                        cell.setAttribute("aria-pressed", "true");
+
+                        selectedCell = cell;
+
+                        showDetail();
+                    });
+
+                    row.appendChild(cell);
+                });
+
+                heatmap.appendChild(row);
+            });
+        }
+
+        function renderIndicators(data) {
+            const total = data.ozet.toplam_yolculuk;
+            const average = total / data.gunluk.length;
+
+            const busiestDay = data.gunluk.reduce((highest, day) =>
+                dailyTotal(day) > dailyTotal(highest) ? day : highest
+            );
+
+            const busiestHour = data.saatlik.reduce((highest, item) =>
+                item.yolculuk > highest.yolculuk ? item : highest
+            );
+
+            setText("total-trips", formatNumber(total));
+
+            setText(
+                "total-trips-detail",
+                formatNumber(data.ozet.hat_sayisi) +
+                " hat · " +
+                formatNumber(data.kopruler.length) +
+                " izlenen köprü"
+            );
+
+            setText("average-trips", formatNumber(average));
+
+            setText(
+                "average-trips-detail",
+                formatNumber(data.gunluk.length) +
+                " günlük veri üzerinden"
+            );
+
+            setText("busiest-day", busiestDay.gun_adi);
+
+            setText(
+                "busiest-day-detail",
+                shortDateFormat.format(parseDate(busiestDay.gun)) +
+                " · " +
+                formatNumber(dailyTotal(busiestDay)) +
+                " yolculuk"
+            );
+
+            setText(
+                "busiest-hour",
+                formatHourRange(busiestHour.saat)
+            );
+
+            setText(
+                "busiest-hour-detail",
+                formatNumber(busiestHour.yolculuk) +
+                " haftalık yolculuk"
+            );
+        }
+
+        function baseChartOptions() {
+            return {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: false,
+                locale: "tr-TR",
+
+                layout: {
+                    padding: {
+                        top: 8,
+                        right: 8
+                    }
+                },
+
+                plugins: {
+                    legend: {
+                        position: "bottom",
+
+                        labels: {
+                            color: COLORS.muted,
+                            usePointStyle: true,
+                            pointStyle: "rectRounded",
+                            boxWidth: 10,
+                            boxHeight: 10,
+                            padding: 18,
+
+                            font: {
+                                size: 11
+                            }
+                        }
+                    },
+
+                    tooltip: {
+                        backgroundColor: COLORS.text,
+                        titleColor: "#ffffff",
+                        bodyColor: "#ffffff",
+                        padding: 12,
+                        cornerRadius: 8,
+                        displayColors: true
+                    }
+                }
+            };
+        }
+
+        function categoryAxis() {
+            return {
+                grid: {
+                    display: false
+                },
+
+                border: {
+                    display: false
+                },
+
+                ticks: {
+                    color: COLORS.muted,
+                    maxRotation: 0,
+
+                    font: {
+                        size: 11
+                    }
+                }
+            };
+        }
+
+        function valueAxis() {
+            return {
+                beginAtZero: true,
+
+                border: {
+                    display: false
+                },
+
+                grid: {
+                    color: COLORS.grid
+                },
+
+                ticks: {
+                    color: COLORS.muted,
+                    maxTicksLimit: 6,
+                    callback: value => formatCompact(value),
+
+                    font: {
+                        size: 10
+                    }
+                }
+            };
+        }
+
+        function createChart(id, config) {
+            const chart = new Chart($(id), config);
+
+            activeCharts.push(chart);
+
+            return chart;
+        }
+
+        function renderDailyChart(days) {
+            const sortedDays = [...days].sort(
+                (a, b) => a.gun.localeCompare(b.gun)
+            );
+
+            const options = baseChartOptions();
+
+            options.interaction = {
+                mode: "index",
+                intersect: false
+            };
+
+            options.scales = {
+                x: {
+                    ...categoryAxis(),
+                    stacked: true
+                },
+
+                y: {
+                    ...valueAxis(),
+                    stacked: true
+                }
+            };
+
+            options.plugins.tooltip.callbacks = {
+                title: items => {
+                    const day = sortedDays[items[0].dataIndex];
+
+                    return day.gun_adi + " · " + formatDate(day.gun);
+                },
+
+                label: context =>
+                    context.dataset.label +
+                    ": " +
+                    formatNumber(context.parsed.y),
+
+                footer: items =>
+                    "Toplam: " +
+                    formatNumber(
+                        dailyTotal(sortedDays[items[0].dataIndex])
+                    )
+            };
+
+            createChart("daily-chart", {
+                type: "bar",
+
+                data: {
+                    labels: sortedDays.map(day =>
+                        shortDateFormat.format(parseDate(day.gun))
+                    ),
+
+                    datasets: [
+                        {
+                            label: "Raylı sistem",
+                            data: sortedDays.map(day => day.rayli),
+                            backgroundColor: COLORS.blue,
+                            borderWidth: 0,
+                            maxBarThickness: 48
+                        },
+                        {
+                            label: "Karayolu",
+                            data: sortedDays.map(day => day.karayolu),
+                            backgroundColor: COLORS.teal,
+                            borderWidth: 0,
+                            maxBarThickness: 48
+                        },
+                        {
+                            label: "Deniz",
+                            data: sortedDays.map(day => day.deniz),
+                            backgroundColor: COLORS.amber,
+                            borderWidth: 0,
+                            borderRadius: 3,
+                            maxBarThickness: 48
+                        }
+                    ]
+                },
+
+                options
+            });
+        }
+
+        function renderHourlyChart(hours) {
+            const sortedHours = [...hours].sort(
+                (a, b) => a.saat - b.saat
+            );
+
+            const options = baseChartOptions();
+
+            options.plugins.legend.display = false;
+
+            options.interaction = {
+                mode: "index",
+                intersect: false
+            };
+
+            options.scales = {
+                x: {
+                    ...categoryAxis(),
+
+                    ticks: {
+                        ...categoryAxis().ticks,
+                        autoSkip: true,
+                        maxTicksLimit: 8
+                    }
+                },
+
+                y: valueAxis()
+            };
+
+            options.plugins.tooltip.callbacks = {
+                title: items =>
+                    formatHourRange(
+                        sortedHours[items[0].dataIndex].saat
+                    ),
+
+                label: context =>
+                    formatNumber(context.parsed.y) + " yolculuk"
+            };
+
+            createChart("hourly-chart", {
+                type: "line",
+
+                data: {
+                    labels: sortedHours.map(item =>
+                        formatHour(item.saat)
+                    ),
+
+                    datasets: [
+                        {
+                            label: "Toplam yolculuk",
+                            data: sortedHours.map(item => item.yolculuk),
+                            borderColor: COLORS.blue,
+                            backgroundColor: "rgba(36, 91, 133, 0.08)",
+                            borderWidth: 2.5,
+                            pointRadius: 0,
+                            pointHoverRadius: 5,
+                            pointHoverBackgroundColor: COLORS.blue,
+                            tension: 0,
+                            fill: true
+                        }
+                    ]
+                },
+
+                options
+            });
+        }
+
+        function getTransportColor(type) {
+            const normalized = type.toLocaleLowerCase("tr-TR");
+
+            if (normalized.includes("raylı")) {
+                return COLORS.blue;
+            }
+
+            if (normalized.includes("karayolu")) {
+                return COLORS.teal;
+            }
+
+            return COLORS.amber;
+        }
+
+        function renderRoutesChart(routes) {
+            const sortedRoutes = [...routes]
+                .sort((a, b) => b.yolculuk - a.yolculuk)
+                .slice(0, 10);
+
+            const options = baseChartOptions();
+
+            options.indexAxis = "y";
+
+            options.plugins.legend.display = true;
+
+            options.plugins.legend.labels.generateLabels = () => {
+                const types = [...new Set(
+                    sortedRoutes.map(route => route.tur)
+                )];
+
+                return types.map(type => ({
+                    text: type,
+                    fillStyle: getTransportColor(type),
+                    strokeStyle: getTransportColor(type),
+                    lineWidth: 0,
+                    fontColor: COLORS.muted,
+                    pointStyle: "rectRounded",
+                    hidden: false
+                }));
+            };
+
+            // Renk açıklamaları ulaşım türünü gösterir.
+            // Tek veri kümesi bulunduğundan gizleme işlemi uygulanmaz.
+            options.plugins.legend.onClick = () => {};
+
+            options.scales = {
+                x: valueAxis(),
+                y: categoryAxis()
+            };
+
+            options.plugins.tooltip.callbacks = {
+                title: items => {
+                    const route = sortedRoutes[items[0].dataIndex];
+
+                    return route.hat + " · " + route.tur;
+                },
+
+                label: context =>
+                    formatNumber(context.parsed.x) + " yolculuk"
+            };
+
+            createChart("routes-chart", {
+                type: "bar",
+
+                data: {
+                    labels: sortedRoutes.map(route => route.hat),
+
+                    datasets: [
+                        {
+                            label: "Haftalık yolculuk",
+                            data: sortedRoutes.map(
+                                route => route.yolculuk
+                            ),
+                            backgroundColor: sortedRoutes.map(
+                                route => getTransportColor(route.tur)
+                            ),
+                            borderRadius: 4,
+                            borderSkipped: false,
+                            maxBarThickness: 25
+                        }
+                    ]
+                },
+
+                options
+            });
+        }
+
+        function renderCharts(data) {
+            if (typeof Chart === "undefined") {
+                throw new Error("Grafik kütüphanesi yüklenemedi.");
+            }
+
+            Chart.defaults.font.family =
+                'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif';
+
+            Chart.defaults.color = COLORS.muted;
+
+            renderDailyChart(data.gunluk);
+            renderHourlyChart(data.saatlik);
+            renderRoutesChart(data.hatlar);
+        }
+
+        async function initializeDashboard() {
+            try {
+                const response = await fetch("veri.json", {
+                    cache: "no-store"
+                });
+
+                if (!response.ok) {
+                    throw new Error(
+                        "Veri dosyası okunamadı: " + response.status
+                    );
+                }
+
+                const data = await response.json();
+
+                validateData(data);
+
+                const analysis = calculateBridgeRecommendation(
+                    data.kopruler
+                );
+
+                renderHeader(data);
+                renderRecommendation(data, analysis);
+
+                renderHeatmap(
+                    data.kopruler,
+                    analysis.recommended.hour
+                );
+
+                renderIndicators(data);
+
+                $("loading").hidden = true;
+                $("dashboard").hidden = false;
+
+                try {
+                    renderCharts(data);
+                } catch (chartError) {
+                    activeCharts.forEach(chart => chart.destroy());
+                    activeCharts.length = 0;
+
+                    $("charts").hidden = true;
+                    $("chart-error").hidden = false;
+
+                    console.error(
+                        "Grafik oluşturma hatası:",
+                        chartError
+                    );
+                }
+
+            } catch (error) {
+                $("loading").hidden = true;
+                $("dashboard").hidden = true;
+                $("error").hidden = false;
+
+                setText("period", "Veri dönemi belirlenemedi");
+                setText("last-update", "—");
+
+                console.error("Veri okuma hatası:", error);
+            }
+        }
+
+        initializeDashboard();
+    </script>
 </body>
 </html>

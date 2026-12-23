@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>İstanbul Mobilite Paneli</title>
+  <meta name="description" content="İstanbul'da bir haftanın toplu ulaşım yolculukları ve köprü trafiği">
+
+  <!-- 1. Görünüm: renkler, yazılar ve kutuların yerleşimi -->
+  <style>
+    :root { --zemin: #f5f6f8; --kart: #ffffff; --yazi: #14213d; --soluk: #5b6579; --cizgi: #e3e6ec;
+            --rayli: #257de0; --karayolu: #f47230; --deniz: #00b894; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--zemin); color: var(--yazi); line-height: 1.5;
+           font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+    main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 48px; }
+    header p, .aciklama, footer { color: var(--soluk); }
+    h1 { font-size: 1.15rem; margin: 0; }
+    h2 { font-size: 1.15rem; margin: 0 0 4px; }
+    header p { margin: 2px 0 0; font-size: .95rem; }
+    .cevap { background: var(--yazi); color: #fff; border-radius: 14px; padding: 28px; margin: 22px 0; }
+    .cevap .soru { margin: 0; color: #c3cce0; }
+    .cevap .buyuk { margin: 4px 0 6px; font-size: clamp(1.9rem, 6vw, 3.2rem); font-weight: 700; line-height: 1.15; }
+    .cevap .destek { margin: 0; color: #e4e9f5; }
+    .gostergeler { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 14px; }
+    .kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 14px; padding: 20px; min-width: 0; }
+    .gosterge .deger { font-size: 1.75rem; font-weight: 700; margin: 0; }
+    .gosterge .ad { margin: 0; color: var(--soluk); font-size: .92rem; }
+    .iki { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0; }
+    .aciklama { margin: 0 0 14px; font-size: .95rem; }
+    .grafik { position: relative; height: 290px; }
+    .kopru { display: grid; grid-template-columns: 215px 1fr; gap: 4px 16px; align-items: center; margin-bottom: 12px; }
+    .kopru b { font-weight: 600; }
+    .kopru small { display: block; color: var(--soluk); }
+    .saatler { display: grid; grid-template-columns: repeat(24, 1fr); gap: 2px; }
+    .saatler span { height: 30px; border-radius: 3px; }
+    .saatler span:hover { outline: 2px solid var(--yazi); }
+    .eksen span { height: auto; font-size: .75rem; color: var(--soluk); text-align: center; outline: none !important; }
+    #ipucu { position: fixed; display: none; background: var(--yazi); color: #fff; padding: 6px 10px; border-radius: 8px;
+             font-size: .85rem; pointer-events: none; z-index: 5; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; margin-top: 10px; }
+    th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--cizgi); }
+    th:first-child, td:first-child { text-align: left; }
+    footer { margin-top: 26px; font-size: .9rem; }
+    a { color: #1b64be; }
+    @media (max-width: 800px) {
+      .gostergeler { grid-template-columns: 1fr 1fr; }
+      .iki { grid-template-columns: 1fr; }
+      .kopru { grid-template-columns: 1fr; }
+      .cevap { padding: 22px 18px; }
+      .gosterge .deger { font-size: 1.35rem; }
+      .kart { padding: 16px; }
+    }
+  </style>
+</head>
+
+<!-- 2. İskelet: sayfadaki kutular. İçleri boş durur; sayıları 3. bölüm doldurur -->
+<body>
+  <main>
+    <header>
+      <h1>İstanbul Mobilite Paneli</h1>
+      <p id="guncelleme">Veri okunuyor...</p>
+    </header>
+
+    <section class="cevap">
+      <p class="soru">Köprülerde gece çalışması için en uygun saat</p>
+      <p class="buyuk" id="cevap">-</p>
+      <p class="destek" id="destek"></p>
+    </section>
+
+    <section class="gostergeler" id="gostergeler"></section>
+
+    <section class="kart">
+      <h2>Köprülerde Saat Saat Trafik</h2>
+      <p class="aciklama">Koyu kutu o köprünün kalabalık saati, açık kutu sakin saati. Üzerine gelince ortalama araç sayısı görünür.</p>
+      <div id="kopruler"></div>
+    </section>
+
+    <section class="iki">
+      <div class="kart">
+        <h2>Günlük Yolculuk</h2>
+        <p class="aciklama">Her gün yapılan yolculuk, ulaşım türüne göre</p>
+        <div class="grafik"><canvas id="gunluk"></canvas></div>
+      </div>
+      <div class="kart">
+        <h2>Günün Saatlerine Göre Yolculuk</h2>
+        <p class="aciklama">Haftanın toplamı, saat saat</p>
+        <div class="grafik"><canvas id="saatlik"></canvas></div>
+      </div>
+    </section>
+
+    <section class="kart">
+      <h2>En Çok Kullanılan 10 Hat</h2>
+      <p class="aciklama">Hafta boyunca yapılan yolculuk, milyon</p>
+      <div class="grafik" style="height: 340px"><canvas id="hatlar"></canvas></div>
+      <details>
+        <summary>Günlük sayıları tablo olarak göster</summary>
+        <table id="tablo"></table>
+      </details>
+    </section>
+
+    <footer>
+      Kaynak: İstanbul Büyükşehir Belediyesi Açık Veri Portalı, İBB Açık Veri Lisansı.
+      Veri; Airflow, DuckDB, dbt, Spark ve Apache Iceberg ile kurulan bir veri platformunda işleniyor.
+      <a id="depo" href="#">Platformun kodu</a>
+    </footer>
+  </main>
+  <div id="ipucu"></div>
+
+  <!-- 3. Veri ve grafikler: veri.json okunur, sayılar yazılır, grafikler çizilir -->
+  <script src="chart.umd.js"></script>
+  <script>
+    const sayi = n => n.toLocaleString("tr-TR");
+    const milyon = n => (n / 1e6).toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + " milyon";
+    const saat = s => String(s).padStart(2, "0") + ".00";
+    const tarih = t => new Date(t).toLocaleDateString("tr-TR", { day: "numeric", month: "long", year: "numeric" });
+    const kutu = kimlik => document.getElementById(kimlik);
+
+    fetch("veri.json")
+      .then(yanit => { if (!yanit.ok) throw new Error(yanit.status); return yanit.json(); })
+      .then(ciz)
+      .catch(() => { kutu("guncelleme").textContent = "Veri okunamadı. veri.json dosyası bu sayfayla aynı klasörde olmalı."; });
+
+    function ciz(veri) {
+      kutu("guncelleme").textContent = `${tarih(veri.ozet.ilk_gun)} - ${tarih(veri.ozet.son_gun)} haftası. ` +
+        `Son güncelleme: ${tarih(veri.guncelleme.slice(0, 10))}, saat ${veri.guncelleme.slice(11).replace(":", ".")}`;
+
+      // Panelin cevabı: köprülerin en sakin saati
+      const saatler = [...new Set(veri.kopruler.map(k => k.en_sakin_saat))].sort((a, b) => a - b);
+      kutu("cevap").textContent = saatler.map(saat).join(" ya da ");
+      const oranlar = veri.kopruler.map(k => Math.round(k.en_sakin_arac / k.en_yogun_arac * 100));
+      kutu("destek").textContent = (saatler.length === 1 ? "Beş köprünün beşinde de haftanın en sakin saati bu. " : "") +
+        `Araç sayısı, köprülerin en yoğun saatindekinin yüzde ${Math.min(...oranlar)} ile yüzde ${Math.max(...oranlar)} arasında kalıyor.`;
+
+      // Dört gösterge
+      const gunler = veri.gunluk.map(g => ({ ...g, toplam: g.rayli + g.karayolu + g.deniz }));
+      const enGun = gunler.reduce((a, b) => (b.toplam > a.toplam ? b : a));
+      const enSaat = veri.saatlik.reduce((a, b) => (b.yolculuk > a.yolculuk ? b : a));
+      const gostergeler = [
+        ["Haftanın yolculuğu", milyon(veri.ozet.toplam_yolculuk)],
+        ["Günlük ortalama", milyon(veri.ozet.toplam_yolculuk / gunler.length)],
+        ["En yoğun gün", `${enGun.gun_adi}, ${milyon(enGun.toplam)}`],
+        ["En yoğun saat", saat(enSaat.saat)],
+      ];
+      for (const [ad, deger] of gostergeler) {
+        const kart = document.createElement("div");
+        kart.className = "kart gosterge";
+        kart.append(paragraf("ad", ad), paragraf("deger", deger));
+        kutu("gostergeler").append(kart);
+      }
+
+      // Köprüler: her köprü bir satır, her saat bir kutu
+      for (const k of veri.kopruler) {
+        const satir = document.createElement("div"), ad = document.createElement("div"), serit = document.createElement("div");
+        satir.className = "kopru"; serit.className = "saatler";
+        const b = document.createElement("b"), alt = document.createElement("small");
+        b.textContent = k.kopru;
+        alt.textContent = `en sakin ${saat(k.en_sakin_saat)}, ${k.en_sakin_arac} araç`;
+        ad.append(b, alt);
+        k.saatlik_arac.forEach((arac, s) => {
+          const hucre = document.createElement("span");
+          hucre.style.background = `color-mix(in srgb, #0f4a96 ${Math.round(arac / k.en_yogun_arac * 100)}%, #e6effb)`;
+          hucre.onpointermove = olay => ipucu(olay, `${k.kopru}, ${saat(s)}: ortalama ${sayi(arac)} araç`);
+          hucre.onpointerleave = () => { kutu("ipucu").style.display = "none"; };
+          serit.append(hucre);
+        });
+        satir.append(ad, serit);
+        kutu("kopruler").append(satir);
+      }
+      const eksen = document.createElement("div"), etiketler = document.createElement("div");
+      eksen.className = "kopru"; etiketler.className = "saatler eksen";
+      for (let s = 0; s < 24; s++) {
+        const e = document.createElement("span");
+        e.textContent = s % 3 === 0 ? String(s).padStart(2, "0") : "";
+        etiketler.append(e);
+      }
+      eksen.append(document.createElement("div"), etiketler);
+      kutu("kopruler").append(eksen);
+
+      // Grafikler: Chart.js
+      Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+      Chart.defaults.color = "#5b6579";
+      Chart.defaults.maintainAspectRatio = false;
+      const izgara = { grid: { color: "#e3e6ec" }, border: { display: false } }, yok = { grid: { display: false } };
+      const kisa = n => (n / 1e6).toLocaleString("tr-TR") + " mn";
+
+      const turler = [["rayli", "Raylı", "#257de0"], ["karayolu", "Karayolu", "#f47230"], ["deniz", "Deniz", "#00b894"]];
+      new Chart(kutu("gunluk"), {
+        type: "bar",
+        data: { labels: gunler.map(g => g.gun_adi),
+                datasets: turler.map(([alan, ad, renk]) => ({ label: ad, data: gunler.map(g => g[alan]), backgroundColor: renk,
+                                                              borderColor: "#fff", borderWidth: { top: 2 }, maxBarThickness: 26 })) },
+        options: { scales: { x: { stacked: true, ...yok }, y: { stacked: true, ...izgara, ticks: { callback: kisa } } },
+                   interaction: { mode: "index" },
+                   plugins: { legend: { position: "bottom", labels: { boxWidth: 12 } },
+                              tooltip: { callbacks: { label: t => `${t.dataset.label}: ${sayi(t.parsed.y)}` } } } },
+      });
+      new Chart(kutu("saatlik"), {
+        type: "line",
+        data: { labels: veri.saatlik.map(s => String(s.saat).padStart(2, "0")),
+                datasets: [{ data: veri.saatlik.map(s => s.yolculuk), borderColor: "#257de0", borderWidth: 2, pointRadius: 0,
+                             pointHoverRadius: 5, fill: true, backgroundColor: "rgba(37, 125, 224, .1)", cubicInterpolationMode: "monotone" }] },
+        options: { scales: { x: { ...yok, ticks: { maxTicksLimit: 8, maxRotation: 0 } }, y: { ...izgara, ticks: { callback: kisa } } },
+                   interaction: { mode: "index", intersect: false },
+                   plugins: { legend: { display: false }, tooltip: { callbacks: { title: t => saat(t[0].label), label: t => `${sayi(t.parsed.y)} yolculuk` } } } },
+      });
+      new Chart(kutu("hatlar"), {
+        type: "bar",
+        data: { labels: veri.hatlar.map(h => h.hat),
+                datasets: [{ data: veri.hatlar.map(h => h.yolculuk), backgroundColor: "#257de0", borderRadius: 4, maxBarThickness: 18 }] },
+        options: { indexAxis: "y", scales: { x: { ...izgara, ticks: { callback: kisa } }, y: yok },
+                   plugins: { legend: { display: false },
+                              tooltip: { callbacks: { label: t => `${veri.hatlar[t.dataIndex].tur}, ${sayi(t.parsed.x)} yolculuk` } } } },
+      });
+
+      // Tablo: grafikteki sayıların okunabilir hali
+      const satirlar = [["Gün", "Raylı", "Karayolu", "Deniz", "Toplam"],
+                        ...gunler.map(g => [g.gun_adi, sayi(g.rayli), sayi(g.karayolu), sayi(g.deniz), sayi(g.toplam)])];
+      satirlar.forEach((hucreler, i) => {
+        const tr = kutu("tablo").insertRow();
+        for (const h of hucreler) { const c = document.createElement(i ? "td" : "th"); c.textContent = h; tr.append(c); }
+      });
+
+      // GitHub Pages adresinden deponun adresi: ad.github.io/depo -> github.com/ad/depo
+      const [ad] = location.hostname.split("."), depo = location.pathname.split("/")[1];
+      kutu("depo").href = location.hostname.endsWith("github.io") ? `https://github.com/${ad}/${depo}` : "https://github.com";
+    }
+
+    function paragraf(sinif, metin) {
+      const p = document.createElement("p");
+      p.className = sinif; p.textContent = metin;
+      return p;
+    }
+    function ipucu(olay, metin) {
+      const i = kutu("ipucu");
+      i.textContent = metin; i.style.display = "block";
+      i.style.left = Math.min(olay.clientX + 14, innerWidth - i.offsetWidth - 8) + "px";
+      i.style.top = olay.clientY + 16 + "px";
+    }
+  </script>
+</body>
+</html>

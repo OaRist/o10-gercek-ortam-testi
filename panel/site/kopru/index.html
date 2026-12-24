@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sabah Köprü Hız Paneli</title>
+  <script src="chart.umd.js"></script>
+  <style>:root { --bg: #f4f6f9; --card: #ffffff; --text: #141b24; --muted: #5a6778; --border: #dfe5ee; --accent: #0f52ba; --accent-soft: #eaf1fc; --sunday: #d97706; --bar: #0d9488; --danger-bg: #fef2f2; --danger-text: #991b1b; --danger-border: #fecaca; } * { box-sizing: border-box; } html, body { margin: 0; padding: 0; width: 100%; max-width: 100vw; overflow-x: hidden; background-color: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; } .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 16px; display: grid; grid-template-columns: 1fr; gap: 16px; } .hero { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); } .hero-eyebrow { font-size: 0.875rem; font-weight: 600; color: var(--muted); margin-bottom: 6px; } .hero-answer { font-size: clamp(1.75rem, 6vw, 3rem); font-weight: 800; letter-spacing: -0.02em; color: var(--accent); line-height: 1.15; margin: 0 0 10px 0; overflow-wrap: anywhere; } .hero-detail { font-size: 1rem; color: var(--text); margin: 0; } .controls { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); } .controls label { font-size: 0.95rem; font-weight: 600; color: var(--text); } select { width: 100%; max-width: 100%; padding: 11px 14px; font-size: 1rem; font-family: inherit; color: var(--text); background-color: #fff; border: 1px solid #c6d0de; border-radius: 10px; cursor: pointer; } select:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); } .charts { display: grid; grid-template-columns: 1fr; gap: 16px; } .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px 20px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); min-width: 0; } .card-title { font-size: 1.05rem; font-weight: 700; margin: 0 0 14px 0; color: var(--text); } .chart-box { position: relative; width: 100%; height: 290px; } .error-banner { background: var(--danger-bg); color: var(--danger-text); border: 1px solid var(--danger-border); border-radius: 12px; padding: 18px 20px; font-size: 1.15rem; font-weight: 700; } .hidden { display: none !important; } @media (min-width: 820px) { .container { padding: 24px; gap: 20px; } .hero { padding: 24px 28px; } .controls { flex-direction: row; align-items: center; justify-content: space-between; } select { max-width: 380px; } .charts { grid-template-columns: 1fr 1fr; gap: 20px; } .chart-box { height: 320px; } }</style>
+</head>
+<body>
+  <main class="container">
+    <div id="errorBox" class="error-banner hidden" role="alert">Veri okunamadı</div>
+
+    <section id="dashboardContent" class="hidden">
+      <header class="hero">
+        <div id="heroEyebrow" class="hero-eyebrow">Hafta içi sabah (06.00 – 10.00) en yüksek ortalama hız</div>
+        <h1 id="heroAnswer" class="hero-answer"></h1>
+        <p id="heroDetail" class="hero-detail"></p>
+      </header>
+    </section>
+
+    <section id="controlsSection" class="controls hidden">
+      <label for="bridgeSelect">Köprü seçin:</label>
+      <select id="bridgeSelect"></select>
+    </section>
+
+    <section id="chartsSection" class="charts hidden">
+      <article class="card">
+        <h2 class="card-title">Saat saat ortalama hız: hafta içi ve pazar</h2>
+        <div class="chart-box">
+          <canvas id="hourlyLineChart"></canvas>
+        </div>
+      </article>
+
+      <article class="card">
+        <h2 class="card-title">Aylara göre hafta içi gündüz hızı</h2>
+        <div class="chart-box">
+          <canvas id="monthlyBarChart"></canvas>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const MONTHS_TR = [
+        "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
+        "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"
+      ];
+
+      const HOURS_LABELS = Array.from({ length: 24 }, (_, h) =>
+        `${String(h).padStart(2, "0")}.00`
+      );
+
+      const errorBox = document.getElementById("errorBox");
+      const dashboardContent = document.getElementById("dashboardContent");
+      const controlsSection = document.getElementById("controlsSection");
+      const chartsSection = document.getElementById("chartsSection");
+      const bridgeSelect = document.getElementById("bridgeSelect");
+      const heroEyebrow = document.getElementById("heroEyebrow");
+      const heroAnswer = document.getElementById("heroAnswer");
+      const heroDetail = document.getElementById("heroDetail");
+
+      let bridgesData = [];
+      let lineChartInstance = null;
+      let barChartInstance = null;
+
+      const trNumberFormatter = new Intl.NumberFormat("tr-TR", {
+        maximumFractionDigits: 1
+      });
+
+      function formatTrNumber(value) {
+        if (typeof value !== "number" || Number.isNaN(value)) return "";
+        if (Math.abs(value) >= 1000000) {
+          const millions = value / 1000000;
+          return `${new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(millions)} milyon`;
+        }
+        return trNumberFormatter.format(value);
+      }
+
+      function formatHourSlot(hour) {
+        const start = `${String(hour).padStart(2, "0")}.00`;
+        const endHour = (hour + 1) % 24;
+        const end = `${String(endHour).padStart(2, "0")}.00`;
+        return `${start} – ${end}`;
+      }
+
+      function showFatalError() {
+        errorBox.textContent = "Veri okunamadı";
+        errorBox.classList.remove("hidden");
+        dashboardContent.classList.add("hidden");
+        controlsSection.classList.add("hidden");
+        chartsSection.classList.add("hidden");
+      }
+
+      function isValidBridge(item) {
+        if (!item || typeof item.ad !== "string") return false;
+        if (!Array.isArray(item.hiz) || item.hiz.length < 3) return false;
+        const weekday = item.hiz[0];
+        const sunday = item.hiz[2];
+        if (!Array.isArray(weekday) || weekday.length !== 24) return false;
+        if (!Array.isArray(sunday) || sunday.length !== 24) return false;
+        if (!weekday.every((n) => typeof n === "number" && Number.isFinite(n))) return false;
+        if (!sunday.every((n) => typeof n === "number" && Number.isFinite(n))) return false;
+        if (!Array.isArray(item.ay) || item.ay.length !== 12) return false;
+        if (!item.ay.every((n) => typeof n === "number" && Number.isFinite(n))) return false;
+        return true;
+      }
+
+      function computeBestMorningHour(weekdaySpeeds) {
+        // Hafta içi 06.00 ile 10.00 arası: saat 6, 7, 8, 9 dilimleri
+        const candidateHours = [6, 7, 8, 9];
+        let bestHour = candidateHours[0];
+        let bestSpeed = weekdaySpeeds[bestHour];
+
+        for (let i = 1; i < candidateHours.length; i++) {
+          const h = candidateHours[i];
+          if (weekdaySpeeds[h] > bestSpeed) {
+            bestSpeed = weekdaySpeeds[h];
+            bestHour = h;
+          }
+        }
+
+        return { hour: bestHour, speed: bestSpeed };
+      }
+
+      function renderCharts(bridge) {
+        const weekdayData = bridge.hiz[0];
+        const sundayData = bridge.hiz[2];
+        const monthlyData = bridge.ay;
+
+        const lineCtx = document.getElementById("hourlyLineChart").getContext("2d");
+        if (lineChartInstance) {
+          lineChartInstance.destroy();
+        }
+
+        lineChartInstance = new Chart(lineCtx, {
+          type: "line",
+          data: {
+            labels: HOURS_LABELS,
+            datasets: [
+              {
+                label: "Hafta içi (km/sa)",
+                data: weekdayData,
+                borderColor: "#0f52ba",
+                backgroundColor: "rgba(15, 82, 186, 0.12)",
+                borderWidth: 2.5,
+                pointRadius: 2,
+                pointHoverRadius: 5,
+                tension: 0.25
+              },
+              {
+                label: "Pazar (km/sa)",
+                data: sundayData,
+                borderColor: "#d97706",
+                backgroundColor: "rgba(217, 119, 6, 0.12)",
+                borderWidth: 2.5,
+                pointRadius: 2,
+                pointHoverRadius: 5,
+                tension: 0.25
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+              mode: "index",
+              intersect: false
+            },
+            plugins: {
+              legend: {
+                position: "top",
+                labels: {
+                  boxWidth: 14,
+                  font: { size: 12 }
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: function (ctx) {
+                    const val = formatTrNumber(ctx.parsed.y);
+                    return `${ctx.dataset.label}: ${val} km/sa`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                ticks: {
+                  maxTicksLimit: 12,
+                  font: { size: 11 }
+                }
+              },
+              y: {
+                ticks: {
+                  font: { size: 11 },
+                  callback: function (value) {
+                    return formatTrNumber(value);
+                  }
+                }
+              }
+            }
+          }
+        });
+
+        const barCtx = document.getElementById("monthlyBarChart").getContext("2d");
+        if (barChartInstance) {
+          barChartInstance.destroy();
+        }
+
+        barChartInstance = new Chart(barCtx, {
+          type: "bar",
+          data: {
+            labels: MONTHS_TR,
+            datasets: [
+              {
+                label: "Hafta içi gündüz hızı (km/sa)",
+                data: monthlyData,
+                backgroundColor: "rgba(13, 148, 136, 0.8)",
+                borderColor: "#0d9488",
+                borderWidth: 1,
+                borderRadius: 5
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: {
+                position: "top",
+                labels: {
+                  boxWidth: 14,
+                  font: { size: 12 }
+                }
+              },
+              tooltip: {
+                callbacks: {
+                  label: function (ctx) {
+                    const val = formatTrNumber(ctx.parsed.y);
+                    return `${ctx.dataset.label}: ${val} km/sa`;
+                  }
+                }
+              }
+            },
+            scales: {
+              x: {
+                ticks: {
+                  font: { size: 11 }
+                }
+              },
+              y: {
+                beginAtZero: true,
+                ticks: {
+                  font: { size: 11 },
+                  callback: function (value) {
+                    return formatTrNumber(value);
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      function updateView(index) {
+        const bridge = bridgesData[index];
+        if (!bridge) return;
+
+        const best = computeBestMorningHour(bridge.hiz[0]);
+        const slotText = formatHourSlot(best.hour);
+        const speedText = formatTrNumber(best.speed);
+
+        heroEyebrow.textContent = `${bridge.ad} · Hafta içi sabah (06.00 – 10.00) en açık saat`;
+        heroAnswer.textContent = `${slotText} arası geçin`;
+        heroDetail.textContent = `Bu saat diliminde ortalama hız ${speedText} km/sa. Evden çıkış saatinizi ${String(best.hour).padStart(2, "0")}.00 civarına göre ayarlayabilirsiniz.`;
+
+        renderCharts(bridge);
+      }
+
+      function initDashboard(data) {
+        if (!Array.isArray(data) || data.length === 0 || !data.every(isValidBridge)) {
+          showFatalError();
+          return;
+        }
+
+        if (typeof Chart === "undefined") {
+          showFatalError();
+          return;
+        }
+
+        bridgesData = data;
+        bridgeSelect.innerHTML = "";
+
+        bridgesData.forEach((bridge, idx) => {
+          const option = document.createElement("option");
+          option.value = String(idx);
+          option.textContent = bridge.ad;
+          bridgeSelect.appendChild(option);
+        });
+
+        bridgeSelect.addEventListener("change", (e) => {
+          const idx = parseInt(e.target.value, 10);
+          if (!Number.isNaN(idx)) {
+            updateView(idx);
+          }
+        });
+
+        errorBox.classList.add("hidden");
+        dashboardContent.classList.remove("hidden");
+        controlsSection.classList.remove("hidden");
+        chartsSection.classList.remove("hidden");
+
+        updateView(0);
+      }
+
+      fetch("veri.json")
+        .then((response) => {
+          if (!response.ok) {
+            throw new Error("Network response was not ok");
+          }
+          return response.json();
+        })
+        .then((jsonData) => {
+          initDashboard(jsonData);
+        })
+        .catch(() => {
+          showFatalError();
+        });
+    })();
+  </script>
+</body>
+</html>

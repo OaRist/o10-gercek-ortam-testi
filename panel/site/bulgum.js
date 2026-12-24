@@ -1,27 +1,35 @@
 bulgu(async () => {
-  const gunler = (await yukle("sehir")).gunler;                       // 91 gün: { gun: "2024-01-01", ad: "Pazartesi", ozel: "Yılbaşı" }
-  const gecis = (await yukle("istasyon_gunluk")).M2.Seyrantepe;       // aynı sırayla 91 günün turnike geçişi
-
-  // Galatasaray'ın kendi sahasındaki maçları, 2023-24 fikstüründen
-  const maclar = ["2024-01-07", "2024-01-15", "2024-01-18", "2024-01-25", "2024-01-29", "2024-02-06", "2024-02-10", "2024-02-15", "2024-02-26", "2024-02-29", "2024-03-08"];
-  const macVar = gunler.map(g => maclar.includes(g.gun));
-  const olagan = ortanca(gecis.filter((n, i) => !macVar[i] && !["Cumartesi", "Pazar"].includes(gunler[i].ad)));
-  const macGunleri = gecis.filter((n, i) => macVar[i]);
-  const enCok = gecis.indexOf(Math.max(...gecis));
+  const hat = (await yukle("hat_detay"))["500T"];
+  const haftaIci = hat.s[0];
+  const sabah = haftaIci[7];
+  const aksam = haftaIci[18];
+  const oglen = ortalama(haftaIci.slice(12, 15));
+  const vurgulu = haftaIci.map((n, i) => (
+    i === 7 || i === 18 ? n : null
+  ));
 
   return {
-    baslik: "Turnikeler maç gününü biliyor",
+    baslik: "500T'de öğlen de yoğunluk sürüyor",
     metin: [
-      `M2'nin Seyrantepe istasyonu, Galatasaray'ın stadının yanında. Olağan bir hafta içi gününde turnikelerden ${okunur(olagan)} kez geçiliyor.`,
-      `Üç ayın ${maclar.length} gününde bu sayı ${okunur(Math.min(...macGunleri))} ile ${okunur(Math.max(...macGunleri))} arasına çıktı ve hepsinde statta maç vardı. En kalabalık gün ${tarih(gunler[enCok].gun)}.`,
+      `Olağan bir hafta içi 500T'de sabah 07.00'de ${okunur(sabah)}, akşam 18.00'de ${okunur(aksam)} yolculuk yapılıyor. Bu iki saat yoğunluğun belirginleştiği zamanlar.`,
+      `Öğlen 12.00 ile 14.00 arasında da saatte ortalama ${okunur(oglen)} yolculuk yapılıyor. Yani sabah ve akşam arasındaki saatlerde de hat boşalmıyor. Bu durum, gün ortasında da yolculuk ihtiyacının sürmesinden kaynaklanıyor olabilir.`
     ],
-    cubuk: {
-      etiketler: gunler.map(g => tarih(g.gun)),
-      veri: gecis,
-      birim: "geçiş",
-      renk: macVar.map(m => (m ? RENK.karayolu : "#c3cbe0")),
-      aciklama: [["Statta maç var", RENK.karayolu], ["Diğer günler", "#c3cbe0"]],
+    cizgi: {
+      etiketler: SAATLER.map(saat),
+      birim: "yolculuk",
+      seriler: [
+        {
+          ad: "Olağan hafta içi",
+          veri: haftaIci,
+          renk: RENK.karayolu
+        },
+        {
+          ad: "Sabah ve akşam yoğunluğu",
+          veri: vurgulu,
+          renk: RENK.rayli
+        }
+      ]
     },
-    not: "Maç günleri 2023-24 sezonunun fikstüründen.",
+    not: "Ocak-Mart 2024, 500T hattının olağan hafta içi saatlik yolculuk verileri."
   };
 });

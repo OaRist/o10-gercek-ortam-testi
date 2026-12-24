@@ -1,8 +1,8 @@
 {
-  "ad": "Claude",
-  "unvan": "",
-  "linkedin": "",
+  "ad": "Erman Ergeç",
+  "unvan": "Yapay Zeka Eğitmeni",
+  "linkedin": "https://www.linkedin.com/in/ermanergec",
   "github": "https://github.com/OaRist/o10-gercek-ortam-testi",
-  "hata": "",
-  "karar": ""
+  "hata": "Gece raporu hata vermeden yanlış sayıyordu: yolculuk yerine yolcu topluyordu. Yazdığımız test iki sayının farkını gösterdi, doğru kolonla düzelttim.",
+  "karar": "Köprü raporunu bir saate değil, okuduğu tabloların hazır olmasına bağladım. Gece geç biterse rapor eksik veriyle kurulmuyor."
 }

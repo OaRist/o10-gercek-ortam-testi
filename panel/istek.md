@@ -2,9 +2,9 @@
 
 ## Bulgum
 
-① Panelde baktığım sayfanın adresi:
-② Orada gördüğüm şey:
-③ Nedeni (tahminse "tahmin" yazdım, doğruladıysam kaynağını yazdım):
+① Panelde baktığım sayfanın adresi: kesfet.html#hat-M2:Seyrantepe
+② Orada gördüğüm şey: Olağan bir hafta içi gününde 12 bin geçiş var ama 11 gün bu sayı 17 bin ile 28 bin arasına çıkmış.
+③ Nedeni (tahminse "tahmin" yazdım, doğruladıysam kaynağını yazdım): O günlerde Galatasaray'ın kendi sahasında maçı var: 7, 15, 18, 25, 29 Ocak; 6, 10, 15, 26, 29 Şubat; 8 Mart. Kaynak: 2023-24 sezonunun fikstürü.
 
 Adresin sonu neye baktığımı söyler: #hat-M2 M2 hattı, #hat-M2:Taksim M2'nin Taksim istasyonu, #kopru-1 köprüler listesindeki ilk köprü. Adresteki %C5%9F gibi parçalar kodlanmış Türkçe harflerdir.
 
